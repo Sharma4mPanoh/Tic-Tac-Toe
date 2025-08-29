@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Tic Tac Toe</title>
+  <meta name="description" content="Accessible Tic Tac Toe with PvP / vs Computer, Start/Pause/Stop, and X/O choice." />
+  <style>
+    :root{
+      --bg:#000;
+      --panel:#121212;
+      --panel-2:#1b1b1b;
+      --text:#f5f5f5;
+      --muted:#bdbdbd;
+      --accent:#18a0fb;
+      --win:#10b981;
+      --lose:#ef4444;
+      --draw:#f59e0b;
+      --cell:#0f0f0f;
+      --cell-border:#2a2a2a;
+      --shadow:0 8px 24px rgba(0,0,0,.45);
+      --radius:16px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,"Helvetica Neue",Arial,sans-serif;display:grid;place-items:center;line-height:1.4;
+    }
+    .wrap{width:min(100%,920px);padding:24px}
+    h1{margin:0 0 16px;text-align:center;font-weight:800;letter-spacing:.5px}
+    .app{
+      background:linear-gradient(180deg,var(--panel),var(--panel-2));
+      border:1px solid #1e1e1e;border-radius:var(--radius);box-shadow:var(--shadow);
+      padding:18px;
+    }
+    .top{display:grid;gap:14px}
+    @media (min-width:840px){ .top{grid-template-columns:1.2fr .8fr} }
+    fieldset{
+      border:1px solid #242424;border-radius:12px;padding:12px 12px 8px;margin:0;background:#0c0c0c;
+    }
+    legend{padding:0 6px;color:var(--muted);font-size:.9rem}
+    .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+    label{font-size:.95rem}
+    select,button,.seg input+span{
+      font:inherit;color:var(--text);
+    }
+    button{
+      background:#0b0b0b;border:1px solid #2b2b2b;border-radius:12px;padding:10px 14px;cursor:pointer;
+      transition:transform .02s ease,background .2s ease,border-color .2s ease;min-width:96px
+    }
+    button:hover{background:#121212;border-color:#3a3a3a}
+    button:active{transform:translateY(1px)}
+    button[disabled]{opacity:.5;cursor:not-allowed}
+    .seg{display:inline-flex;border:1px solid #2b2b2b;border-radius:12px;overflow:hidden}
+    .seg input{display:none}
+    .seg input+span{padding:10px 14px;border-right:1px solid #2b2b2b;cursor:pointer;background:#0b0b0b}
+    .seg input:last-of-type+span{border-right:none}
+    .seg input:checked+span{background:#161616}
+    .status{
+      margin-top:12px;padding:10px 12px;border:1px dashed #2a2a2a;border-radius:12px;background:#0b0b0b
+    }
+    .status[aria-live]{outline:none}
+    .grid{
+      margin:18px auto 8px;width:min(92vw,420px);display:grid;grid-template-columns:repeat(3,1fr);gap:8px
+    }
+    .cell{
+      aspect-ratio:1/1;background:var(--cell);border:1px solid var(--cell-border);border-radius:14px;
+      display:grid;place-items:center;font-weight:800;font-size:clamp(40px,10vw,72px);user-select:none;cursor:pointer;position:relative;
+      outline: none;
+    }
+    .cell:hover{background:#141414}
+    .cell:focus{box-shadow:0 0 0 3px #2d2d2d}
+    .cell[aria-disabled="true"]{cursor:not-allowed;opacity:.6}
+    .cell.win{background:#052d20;border-color:#0a5f3f}
+    .cell.draw{background:#2a2107;border-color:#57420b}
+    .board-footer{display:flex;justify-content:space-between;align-items:center;margin:8px 0 0}
+    .score{
+      display:flex;gap:12px;font-size:.95rem;color:var(--muted)
+    }
+    .score b{color:var(--text)}
+    .controls{display:flex;gap:10px;flex-wrap:wrap}
+    .chip{display:inline-flex;gap:6px;align-items:center;padding:6px 10px;border-radius:999px;border:1px solid #2a2a2a;background:#0b0b0b;font-size:.9rem;color:var(--muted)}
+    .hidden{display:none!important}
+    .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+    a.link{color:var(--accent);text-decoration:none} a.link:hover{text-decoration:underline}
+    .note{font-size:.85rem;color:var(--muted);margin-top:10px}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <h1>Tic Tac Toe</h1>
+
+    <section class="app" role="application" aria-label="Tic Tac Toe game">
+      <div class="top">
+        <fieldset aria-labelledby="mode-legend">
+          <legend id="mode-legend">Setup</legend>
+          <div class="row" style="justify-content:space-between">
+            <label>
+              Mode:
+              <select id="mode" aria-label="Game mode">
+                <option value="cpu">Play vs Computer</option>
+                <option value="pvp">Two Players (Same Device)</option>
+              </select>
+            </label>
+
+            <div>
+              <span class="sr-only" id="marker-legend">Choose your marker</span>
+              <div class="seg" role="radiogroup" aria-labelledby="marker-legend">
+                <label><input type="radio" name="marker" value="X" checked /><span>X</span></label>
+                <label><input type="radio" name="marker" value="O" /><span>O</span></label>
+              </div>
+            </div>
+
+            <label class="chip">
+              <input type="checkbox" id="alternateFirst" />
+              <span>Alternate first move</span>
+            </label>
+          </div>
+
+          <div class="row" style="margin-top:10px">
+            <div class="controls">
+              <button id="startBtn" aria-label="Start game">Start</button>
+              <button id="pauseBtn" aria-pressed="false">Pause</button>
+              <button id="stopBtn">Stop</button>
+              <button id="resetScoreBtn" title="Reset the scoreboard">Reset Score</button>
+            </div>
+          </div>
+
+          <div id="liveStatus" class="status" tabindex="-1" aria-live="polite">
+            Press <b>Start</b> to begin.
+          </div>
+          <div class="note">Keyboard: numbers <b>1–9</b> place marks (⭧1 … ⭨9). <span id="kbdhint"></span></div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Scoreboard</legend>
+          <div class="score" aria-label="Scoreboard">
+            <div>Player X: <b id="scoreX">0</b></div>
+            <div>Player O: <b id="scoreO">0</b></div>
+            <div>Draws: <b id="scoreD">0</b></div>
+          </div>
+          <div class="note">Settings persist in this browser (localStorage).</div>
+        </fieldset>
+      </div>
+
+      <div class="grid" id="grid" aria-label="3 by 3 board">
+        <!-- 9 cells -->
+      </div>
+
+      <div class="board-footer">
+        <div id="turnInfo" class="chip" aria-live="polite">Turn: —</div>
+        <div class="chip">Mode: <span id="modeChip">CPU</span></div>
+      </div>
+    </section>
+
+    <p class="note" style="text-align:center;margin-top:12px">
+      Built with accessibility in mind (ARIA live updates, keyboard play, high contrast).
+      <a class="link" href="https://github.com" target="_blank" rel="noopener">Host on GitHub Pages</a>.
+    </p>
+  </main>
+
+  <script>
+    /***************
+     * Game State  *
+     ***************/
+    const gridEl = document.getElementById('grid');
+    const liveStatus = document.getElementById('liveStatus');
+    const turnInfo = document.getElementById('turnInfo');
+    const modeSel = document.getElementById('mode');
+    const modeChip = document.getElementById('modeChip');
+    const startBtn = document.getElementById('startBtn');
+    const pauseBtn = document.getElementById('pauseBtn');
+    const stopBtn = document.getElementById('stopBtn');
+    const resetScoreBtn = document.getElementById('resetScoreBtn');
+    const alternateFirst = document.getElementById('alternateFirst');
+    const scoreXEl = document.getElementById('scoreX');
+    const scoreOEl = document.getElementById('scoreO');
+    const scoreDEl = document.getElementById('scoreD');
+    const kbdhint = document.getElementById('kbdhint');
+
+    const PREFS_KEY = 'ttt_prefs_v1';
+    const SCORE_KEY = 'ttt_score_v1';
+    const ORDER = [0,1,2,3,4,5,6,7,8];
+
+    let state = {
+      board: Array(9).fill(''),
+      running: false,
+      paused: false,
+      mode: 'cpu',     // 'cpu' | 'pvp'
+      humanMark: 'X',  // 'X' | 'O'
+      turn: 'X',       // whose turn (X or O)
+      first: 'X',      // who starts current round
+      lock: false      // prevent double moves during AI turn
+    };
+
+    let score = { X:0, O:0, D:0 };
+
+    /***********************
+     * Utility / Persistence
+     ***********************/
+    function savePrefs(){
+      const prefs = {
+        mode: state.mode,
+        humanMark: state.humanMark,
+        alternateFirst: alternateFirst.checked
+      };
+      try{ localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); }catch{}
+    }
+    function loadPrefs(){
+      try{
+        const p = JSON.parse(localStorage.getItem(PREFS_KEY)||'{}');
+        if(p.mode){ state.mode = p.mode; modeSel.value = p.mode; }
+        if(p.humanMark){ state.humanMark = p.humanMark; document.querySelector(`input[name="marker"][value="${p.humanMark}"]`).checked = true; }
+        if(typeof p.alternateFirst === 'boolean'){ alternateFirst.checked = p.alternateFirst; }
+      }catch{}
+      try{
+        const s = JSON.parse(localStorage.getItem(SCORE_KEY)||'{}');
+        if(typeof s.X==='number') score.X = s.X;
+        if(typeof s.O==='number') score.O = s.O;
+        if(typeof s.D==='number') score.D = s.D;
+      }catch{}
+      refreshScore();
+      updateModeChip();
+    }
+    function saveScore(){
+      try{ localStorage.setItem(SCORE_KEY, JSON.stringify(score)); }catch{}
+    }
+
+    function announce(msg){
+      liveStatus.innerHTML = msg;
+      // Move focus to status for screen readers only when critical
+      // liveStatus.focus();
+    }
+
+    function refreshTurn(){
+      turnInfo.innerHTML = `Turn: <b>${state.turn}</b>`;
+    }
+
+    function refreshScore(){
+      scoreXEl.textContent = score.X;
+      scoreOEl.textContent = score.O;
+      scoreDEl.textContent = score.D;
+    }
+
+    function updateModeChip(){
+      modeChip.textContent = (state.mode==='cpu'?'CPU':'PVP');
+      kbdhint.textContent = state.mode==='pvp' ? '(Both players share keyboard)' : '(You vs Computer)';
+    }
+
+    /*****************
+     * Board / Render
+     *****************/
+    function buildGrid(){
+      gridEl.innerHTML = '';
+      for(let i=0;i<9;i++){
+        const btn = document.createElement('button');
+        btn.className='cell';
+        btn.type='button';
+        btn.dataset.idx=i;
+        btn.setAttribute('aria-label', `Cell ${i+1}`);
+        btn.addEventListener('click', handleCellClick);
+        btn.addEventListener('keydown', (e)=>{
+          if(e.key>='1' && e.key<='9'){
+            const idx = parseInt(e.key,10)-1;
+            const cell = gridEl.querySelector(`.cell[data-idx="${idx}"]`);
+            if(cell) cell.click();
+          }
+          if(e.key==='Enter' && !state.running) startGame();
+        });
+        gridEl.appendChild(btn);
+      }
+      render();
+    }
+
+    function render(){
+      const cells = gridEl.querySelectorAll('.cell');
+      cells.forEach((c,i)=>{
+        c.textContent = state.board[i];
+        c.setAttribute('aria-disabled', (!state.running || state.paused || state.board[i] || state.lock) ? 'true' : 'false');
+      });
+      refreshTurn();
+    }
+
+    /****************
+     * Game Lifecycle
+     ****************/
+    function startGame(){
+      state.running = true;
+      state.paused = false;
+      // Alternate who starts if enabled
+      if(alternateFirst.checked && state.first){
+        state.first = (state.first==='X'?'O':'X');
+      }else{
+        state.first = 'X';
+      }
+      // If vs CPU and player chose O, let O start
+      if(state.mode==='cpu'){
+        state.turn = (state.humanMark==='X') ? 'X' : 'O';
+        state.first = state.turn;
+      }else{
+        state.turn = state.first;
+      }
+      state.board = Array(9).fill('');
+      announce(`New round started. <b>${state.turn}</b> to move.`);
+      pauseBtn.textContent = 'Pause';
+      pauseBtn.setAttribute('aria-pressed','false');
+      render();
+      if(state.mode==='cpu' && state.turn !== state.humanMark){
+        aiMove();
+      }
+    }
+
+    function stopGame(){
+      state.running = false;
+      state.paused = false;
+      state.board = Array(9).fill('');
+      announce('Game stopped. Press <b>Start</b> to play again.');
+      render();
+    }
+    function togglePause(){
+      if(!state.running) return;
+      state.paused = !state.paused;
+      pauseBtn.textContent = state.paused ? 'Resume' : 'Pause';
+      pauseBtn.setAttribute('aria-pressed', state.paused?'true':'false');
+      announce(state.paused ? 'Game paused.' : `Game resumed. <b>${state.turn}</b> to move.`);
+      render();
+    }
+
+    /**************
+     * Game Logic *
+     **************/
+    const WINS = [
+      [0,1,2],[3,4,5],[6,7,8], // rows
+      [0,3,6],[1,4,7],[2,5,8], // cols
+      [0,4,8],[2,4,6]          // diags
+    ];
+
+    function emptyIndices(b){ return b.map((v,i)=> v?null:i).filter(v=>v!==null); }
+    function checkWinner(b){
+      for(const [a,b2,c] of WINS){
+        if(b[a] && b[a]===b[b2] && b[a]===b[c]) return b[a];
+      }
+      return emptyIndices(b).length===0 ? 'D' : null; // D = draw
+    }
+
+    function handleCellClick(e){
+      const idx = Number(e.currentTarget.dataset.idx);
+      if(!state.running || state.paused || state.lock) return;
+      if(state.board[idx]) return;
+
+      makeMove(idx, state.turn);
+      const res = checkWinner(state.board);
+      if(res){ endRound(res); return; }
+
+      state.turn = (state.turn==='X'?'O':'X');
+      render();
+
+      if(state.mode==='cpu' && state.turn !== state.humanMark && state.running && !state.paused){
+        aiMove();
+      }
+    }
+
+    function makeMove(idx, mark){
+      state.board[idx] = mark;
+      announce(`Placed <b>${mark}</b> on cell ${idx+1}.`);
+      render();
+    }
+
+    function endRound(result){
+      state.running = false;
+      const cells = gridEl.querySelectorAll('.cell');
+
+      if(result==='D'){
+        score.D++; saveScore(); refreshScore();
+        announce('It’s a <b>draw</b>. Press <b>Start</b> for another round.');
+        cells.forEach(c=>c.classList.add('draw'));
+      } else {
+        score[result]++; saveScore(); refreshScore();
+        // highlight winning line
+        const winLine = WINS.find(([a,b,c]) => state.board[a]===result && state.board[b]===result && state.board[c]===result);
+        if(winLine){
+          winLine.forEach(i => cells[i].classList.add('win'));
+        }
+        const vibe = (state.mode==='cpu' && result!==state.humanMark) ? 'Computer wins.' :
+                     (state.mode==='cpu' && result===state.humanMark) ? 'You win!' :
+                     `Player <b>${result}</b> wins.`;
+        announce(`${vibe} Press <b>Start</b> to play again.`);
+      }
+      render();
+      // Clean classes after a moment so next round is fresh
+      setTimeout(()=>cells.forEach(c=>c.classList.remove('win','draw')), 350);
+    }
+
+    /*********
+     * AI     *
+     * Unbeatable Minimax with simple pruning
+     *********/
+    function aiMove(){
+      if(state.paused || !state.running){ return; }
+      state.lock = true;
+      setTimeout(()=>{ // slight delay for UX
+        const aiMark = (state.humanMark==='X') ? 'O' : 'X';
+        const idx = bestMove(state.board, aiMark);
+        makeMove(idx, aiMark);
+        const res = checkWinner(state.board);
+        if(res){ state.lock=false; endRound(res); return; }
+        state.turn = state.humanMark;
+        state.lock=false;
+        render();
+      }, 220);
+    }
+
+    function bestMove(board, player){
+      let bestScore = -Infinity;
+      let move = null;
+      for(const i of emptyIndices(board)){
+        board[i] = player;
+        const score = minimax(board, false, player, 0, -Infinity, Infinity);
+        board[i] = '';
+        if(score > bestScore){ bestScore = score; move = i; }
+      }
+      return move ?? emptyIndices(board)[0];
+    }
+
+    function minimax(board, isMax, ai, depth, alpha, beta){
+      const human = (ai==='X') ? 'O' : 'X';
+      const outcome = checkWinner(board);
+      if(outcome){
+        if(outcome===ai) return 10 - depth;
+        if(outcome===human) return depth - 10;
+        return 0;
+      }
+      if(isMax){
+        let best = -Infinity;
+        for(const i of emptyIndices(board)){
+          board[i]=ai;
+          const val = minimax(board,false,ai,depth+1,alpha,beta);
+          board[i]='';
+          best = Math.max(best,val);
+          alpha = Math.max(alpha,val);
+          if(beta<=alpha) break;
+        }
+        return best;
+      } else {
+        let best = Infinity;
+        for(const i of emptyIndices(board)){
+          board[i]=human;
+          const val = minimax(board,true,ai,depth+1,alpha,beta);
+          board[i]='';
+          best = Math.min(best,val);
+          beta = Math.min(beta,val);
+          if(beta<=alpha) break;
+        }
+        return best;
+      }
+    }
+
+    /************
+     * Events
+     ************/
+    startBtn.addEventListener('click', ()=>{ savePrefs(); startGame(); });
+    pauseBtn.addEventListener('click', togglePause);
+    stopBtn.addEventListener('click', stopGame);
+    resetScoreBtn.addEventListener('click', ()=>{
+      score={X:0,O:0,D:0}; saveScore(); refreshScore();
+      announce('Scoreboard reset.');
+    });
+
+    modeSel.addEventListener('change', (e)=>{
+      state.mode = e.target.value;
+      updateModeChip(); savePrefs();
+      announce(`Mode set to <b>${state.mode==='cpu'?'Computer':'Two Players'}</b>.`);
+    });
+    document.querySelectorAll('input[name="marker"]').forEach(r=>{
+      r.addEventListener('change', ()=>{
+        state.humanMark = document.querySelector('input[name="marker"]:checked').value;
+        savePrefs();
+        announce(`Marker set to <b>${state.humanMark}</b>.`);
+      });
+    });
+    alternateFirst.addEventListener('change', savePrefs);
+
+    // Build board and load prefs
+    buildGrid();
+    loadPrefs();
+    announce('Ready. Choose options and press <b>Start</b>.');
+
+    // Accessibility keyboard hint: map positions
+    // 1 2 3
+    // 4 5 6
+    // 7 8 9
+  </script>
+</body>
+</html>
